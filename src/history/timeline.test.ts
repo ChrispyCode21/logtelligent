@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciseConfig, LoggedSet } from '../engine'
-import { exerciseTimeline } from './timeline'
+import { exerciseTimeline, loggedTogether, type TimelineEntry } from './timeline'
 
 const bench: ExerciseConfig = {
   id: 'bench',
@@ -57,5 +57,38 @@ describe('exerciseTimeline with a replaced session (SPEC §5.2)', () => {
     ])
     expect(timeline[0]).toMatchObject({ sessionId: 8, date: day(8), substitute, e1rm: undefined })
     expect(timeline[1].e1rm).toBeCloseTo(273.6, 1)
+  })
+})
+
+describe('loggedTogether (SPEC §5.3)', () => {
+  const entry = (sessionId: number, exerciseId: string): TimelineEntry => ({
+    sessionId,
+    exerciseId,
+    date: day(sessionId),
+    sets: sets(100, [5]),
+    isDeload: false,
+    unilateral: false,
+  })
+
+  it('pairs exercises that shared a session, whatever their other sessions', () => {
+    const partners = loggedTogether([
+      entry(4, 'main'),
+      entry(3, 'main'),
+      entry(3, 'volume'),
+      entry(2, 'volume'),
+      entry(2, 'other-day'),
+      entry(1, 'alone'),
+    ])
+    expect(partners).toEqual(
+      new Map([
+        ['main', ['volume']],
+        ['volume', ['main', 'other-day']],
+        ['other-day', ['volume']],
+      ]),
+    )
+  })
+
+  it('pairs nothing for a lift logged on different days', () => {
+    expect(loggedTogether([entry(2, 'upper-a'), entry(1, 'upper-b')])).toEqual(new Map())
   })
 })

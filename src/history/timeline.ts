@@ -69,3 +69,23 @@ export function liftTimeline(program: Program, sessions: Session[], name: string
     .map((entry) => ({ ...entry, dayName: dayOf.get(entry.sessionId) }))
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date) || b.sessionId - a.sessionId)
 }
+
+/**
+ * For each exercise in a lift's timeline that was ever logged in one session with others of the
+ * lift, those others (SPEC §5.3). Read from what was logged, not the program's current days.
+ */
+export function loggedTogether(entries: TimelineEntry[]): Map<string, string[]> {
+  const bySession = new Map<number, string[]>()
+  for (const { sessionId, exerciseId } of entries)
+    bySession.set(sessionId, [...(bySession.get(sessionId) ?? []), exerciseId])
+  const partners = new Map<string, Set<string>>()
+  for (const ids of bySession.values()) {
+    if (ids.length < 2) continue
+    for (const id of ids) {
+      const others = partners.get(id) ?? new Set<string>()
+      for (const other of ids) if (other !== id) others.add(other)
+      partners.set(id, others)
+    }
+  }
+  return new Map([...partners].map(([id, others]) => [id, [...others]]))
+}

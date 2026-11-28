@@ -64,6 +64,17 @@ export function formatPrescription(e: Prescription, scale?: EffortScale) {
   return `${TIER_LABELS[e.tier]}${scheme}${shown} · ${EQUIPMENT_LABELS[e.equipment]}`
 }
 
+/**
+ * What tells an exercise from the others of its lift (SPEC §5.1, §5.3): its scheme if not Adaptive,
+ * else its tier (`Waves`, `Accessory`); if one of `others` would read the same, its summary line.
+ */
+export function formatEntryTag(exercise: Prescription, others: Prescription[]) {
+  const short = (e: Prescription) =>
+    e.progression ? SCHEME_LABELS[e.progression.scheme] : TIER_LABELS[e.tier]
+  const tag = short(exercise)
+  return others.some((o) => short(o) === tag) ? formatPrescription(exercise) : tag
+}
+
 /** `225 × 4 @ 8` (`225 × 4 · 2 left`, `225 × 4 · Challenging` in other scales), or `225 × 4` without effort. */
 export const formatSet = (set: LoggedSet, scale: EffortScale = 'rpe') =>
   `${set.weight} × ${set.reps}${set.rpe !== undefined ? ` ${effortSuffix(scale, set.rpe)}` : ''}`
