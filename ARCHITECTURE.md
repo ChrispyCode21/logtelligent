@@ -22,7 +22,7 @@ src/
     scheme.ts       ProgressionScheme (suggest, evaluate, replay), the `adaptive`, `linear` and `waves` schemes and `schemeFor`, the entry point the UI and storage call (SPEC §8)
     rotation.ts     nextDay (SPEC §5.1)
     sets.ts         countedSets: extra sets are recorded but never judged (SPEC §5.2)
-  program/      Program model (days → exercises), pure editing functions (add, move, archive, clear…) effort scales (effort.ts), the built-in exercise bank with search (bank.ts), program templates, each exercise a bank id with any settings of its own (templates.ts), entering starting numbers: validation, pre-fill, placeholders and stack presets (seeding.ts), the exercise form's fields and validation (exerciseForm.ts), and lifts: same-named exercises (lifts.ts)
+  program/      Program model (days → exercises), pure editing functions (add, move, archive, clear…) effort scales (effort.ts), the built-in exercise bank with search (bank.ts), program templates, each exercise a bank id with any settings of its own (templates.ts), entering starting numbers: validation, pre-fill, placeholders and stack presets (seeding.ts), the exercise form's fields and validation (exerciseForm.ts), and lifts: same-named exercises and a day's entries of one lift (`sameDayEntries`) (lifts.ts)
   session/      Session types (types.ts) and pure session rules: set editing (one working weight, or a weight per prescribed set for Waves), each exercise's set target,
                 the "Only X of Y" tally, where effort is asked (a first set, or Waves' AMRAP set), canFinish and a substitute's weight step (sets.ts); set pre-fill, from the previous set or Waves' per-set plan, and the set form's
                 validation (setForm.ts); each exercise's history and suggestion for a live or finished session (context.ts); note text and the Finish confirm (notes.ts); saving and applying a finished session's prescription (prescription.ts);
@@ -30,7 +30,8 @@ src/
   history/      Pure history helpers: stored sessions → engine history, optionally before a given session (sessions.ts);
                 a lift's sessions across the program: the other exercises' sessions for the e1RM, the seed gate,
                 the latest weight and gym setup a new exercise copies (lifts.ts);
-                the History tab's view-model: a lift's timeline on every day with e1RM (timeline.ts) and the picker's lifts (picker.ts);
+                the History tab's view-model: a lift's timeline on every day with e1RM, and which of its exercises
+                were logged together (`loggedTogether`, `loggedPartners`) (timeline.ts) and the picker's lifts (picker.ts);
                 synthetic training history for tests (synthetic.ts), which the replay benchmark (replayBenchmark.test.ts) times
                 program/, session/ and history/ are pure too: no React, Dexie, storage or UI imports (enforced by lint).
   storage/      Everything that touches IndexedDB: Dexie schema, reads, writes, backup/restore
