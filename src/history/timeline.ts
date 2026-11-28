@@ -1,6 +1,7 @@
 import { adaptive, schemeFor, sessionE1rm, type ExerciseConfig, type LoggedSet } from '../engine'
 import { liftExercises } from '../program/lifts'
-import type { Program } from '../program/types'
+import { findExercise } from '../program/program'
+import type { Program, ProgramExercise } from '../program/types'
 import type { Session, Substitute } from '../session/types'
 import { progressionHistory } from './lifts'
 import type { LoggedExerciseSession } from './sessions'
@@ -68,4 +69,42 @@ export function liftTimeline(program: Program, sessions: Session[], name: string
     .flatMap((e) => exerciseTimeline(e, progressionHistory(program, sessions, e)))
     .map((entry) => ({ ...entry, dayName: dayOf.get(entry.sessionId) }))
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date) || b.sessionId - a.sessionId)
+}
+
+/**
+ * For each exercise in a lift's timeline that was ever logged in one session with others of the
+ * lift, those others (SPEC §5.3). Read from what was logged, not the program's current days.
+ */
+export function loggedTogether(entries: TimelineEntry[]): Map<string, string[]> {
+  const bySession = new Map<number, string[]>()
+  for (const { sessionId, exerciseId } of entries)
+    bySession.set(sessionId, [...(bySession.get(sessionId) ?? []), exerciseId])
+  const partners = new Map<string, Set<string>>()
+  for (const ids of bySession.values()) {
+    if (ids.length < 2) continue
+    for (const id of ids) {
+      const others = partners.get(id) ?? new Set<string>()
+      for (const other of ids) if (other !== id) others.add(other)
+      partners.set(id, others)
+    }
+  }
+  return new Map([...partners].map(([id, others]) => [id, [...others]]))
+}
+
+/**
+ * `loggedTogether` as program exercises, archived ones included: each logged exercise with its
+ * partners. Ids no longer in the program are dropped.
+ */
+export function loggedPartners(
+  program: Program,
+  entries: TimelineEntry[],
+): Map<string, { exercise: ProgramExercise; others: ProgramExercise[] }> {
+  return new Map(
+    [...loggedTogether(entries)].flatMap(([id, otherIds]) => {
+      const exercise = findExercise(program, id)
+      if (!exercise) return []
+      const others = otherIds.flatMap((other) => findExercise(program, other) ?? [])
+      return [[id, { exercise, others }] as const]
+    }),
+  )
 }

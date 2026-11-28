@@ -4,6 +4,7 @@ import {
   formatBreakNote,
   formatCountedSets,
   formatE1rm,
+  formatEntryTag,
   formatExtras,
   formatLinearReason,
   formatPlanNote,
@@ -261,5 +262,40 @@ describe('formatLinearReason (SPEC §6.10)', () => {
     expect(formatLinearReason({ kind: 'repeat' })).toBe('Repeat: reps missed last time')
     expect(formatLinearReason({ kind: 'reset' })).toBe('Reset: missed 3 times in a row')
     expect(formatLinearReason({ kind: 'break' })).toBe('Returning from a break: weight lowered 10%.')
+  })
+})
+
+describe('formatEntryTag (SPEC §5.1)', () => {
+  const heavy = {
+    tier: 'primary' as const,
+    sets: 3,
+    repRange: { min: 3, max: 5 },
+    unilateral: false,
+    equipment: 'barbell' as const,
+  }
+  const waves = { ...heavy, progression: { scheme: 'waves' as const, increment: 10 } }
+  const volume = { ...heavy, tier: 'accessory' as const, sets: 5, repRange: { min: 10, max: 10 } }
+
+  it('names the scheme, or the tier of an Adaptive exercise', () => {
+    expect(formatEntryTag(waves, [volume])).toBe('Waves')
+    expect(formatEntryTag(volume, [waves])).toBe('Accessory')
+  })
+
+  it('gives the summary line when another entry would read the same', () => {
+    const lighter = { ...heavy, repRange: { min: 6, max: 8 } }
+    expect(formatEntryTag(heavy, [lighter])).toBe('Primary · 3 × 3–5 · Barbell')
+    expect(formatEntryTag(lighter, [heavy])).toBe('Primary · 3 × 6–8 · Barbell')
+  })
+
+  it('gives no tag with no other entry', () => {
+    expect(formatEntryTag(waves, [])).toBeUndefined()
+  })
+
+  it('tells a Linear entry from an Adaptive one, and two Linear entries by their summary lines', () => {
+    const linear = { ...heavy, progression: { scheme: 'linear' as const, increment: 5 } }
+    const lighter = { ...linear, repRange: { min: 8, max: 8 } }
+    expect(formatEntryTag(linear, [heavy])).toBe('Linear')
+    expect(formatEntryTag(linear, [lighter])).toBe('Primary · Linear +5 lb · 3 × 3–5 · Barbell')
+    expect(formatEntryTag(lighter, [linear])).toBe('Primary · Linear +5 lb · 3 × 8 · Barbell')
   })
 })

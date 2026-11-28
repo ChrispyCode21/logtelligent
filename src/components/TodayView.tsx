@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { nextDay } from '../engine'
+import { sameDayEntries } from '../program/lifts'
 import { activeDays } from '../program/program'
 import { needsStartingNumbers, suggestFor } from '../history/lifts'
-import type { Program } from '../program/types'
+import type { Program, ProgramExercise } from '../program/types'
 import type { Session } from '../session/types'
 import { lastLoggedDayId, lastNoteFor } from '../history/sessions'
 import { startSession } from '../storage/sessions'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Field } from '../ui/Field'
+import { formatEntryTag } from '../ui/format'
 import { SeedWalkthrough } from './SeedWalkthrough'
 import { SessionView } from './SessionView'
 import { SuggestionCard } from './SuggestionCard'
@@ -60,8 +62,13 @@ export function TodayView({
   if (unseeded.length > 0) {
     if (seeding)
       return <SeedWalkthrough program={program} sessions={sessions} onClose={() => onSeeding(false)} />
-    const which =
-      unseeded.length <= 3 ? unseeded.map((e) => e.name).join(', ') : `${unseeded.length} exercises`
+    // A day with the lift twice says which entry is meant (SPEC §5.1).
+    const label = (exercise: ProgramExercise) => {
+      const others = sameDayEntries(program, exercise.id).filter((e) => e.id !== exercise.id)
+      const tag = formatEntryTag(exercise, others)
+      return tag ? `${exercise.name} (${tag})` : exercise.name
+    }
+    const which = unseeded.length <= 3 ? unseeded.map(label).join(', ') : `${unseeded.length} exercises`
     return (
       <Card>
         <h2>Starting numbers needed</h2>
