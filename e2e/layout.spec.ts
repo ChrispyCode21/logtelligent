@@ -72,11 +72,7 @@ test('the Main Lift + Volume template: its walkthrough and Today, with the same 
   await expectConfirm(page, /^Only 2 of \d+ sets logged\. Finish anyway\?/)
   await tab(page, 'History').click()
   await expect(page.getByText('Press · Accessory')).toBeVisible()
-  await expectFitsScreen(
-    page,
-    "History, with the lift's two entries tagged",
-    page.getByText('Press · Waves'),
-  )
+  await expectFitsScreen(page, "History, with the lift's two entries tagged", page.getByText('Press · Waves'))
 })
 
 test('Today: starting numbers still needed, and a day out of rotation', async ({ page }) => {

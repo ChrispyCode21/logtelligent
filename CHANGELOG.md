@@ -6,6 +6,10 @@ To release: in a PR, move the "Unreleased" notes under a new version heading, bu
 
 ## [Unreleased]
 
+### Changed
+
+- **The same lift twice on a day:** History and Today's list of exercises needing starting numbers now say which entry is which ("Back Squat (Waves)", "Back Squat (Accessory)").
+
 ## [1.6.0] - 2026-10-22
 
 Waves progression (5/3/1-style): pick it for an exercise, or start from the new 4-day Main Lift + Volume template, and each set follows a four-week wave of a training max.
