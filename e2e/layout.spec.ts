@@ -39,6 +39,20 @@ test('the Main Lift + Volume template: its walkthrough and Today, with the same 
 }) => {
   await tab(page, 'Program').click()
   await page.getByRole('button', { name: 'Use 4-day Main Lift + Volume (5/3/1-style)' }).click()
+  // Leave only the Squat day's three, so the list names the lift's two entries.
+  for (let step = 1; step <= 9; step++) {
+    await expect(page.getByText(`Starting numbers · ${step} of 12`)).toBeVisible()
+    await expectFitsScreen(page, 'walkthrough step', page.getByRole('heading', { level: 2 }))
+    await page.getByRole('button', { name: 'Next' }).click()
+  }
+  await expect(page.getByText('Starting numbers · 10 of 12')).toBeVisible()
+  await page.getByRole('button', { name: 'Finish later' }).click()
+  await expectFitsScreen(
+    page,
+    'starting numbers needed, with the same lift twice on a day',
+    page.getByText(/^Back Squat \(Waves\), Back Squat \(Accessory\), Lying Leg Curl need/),
+  )
+  await page.getByRole('button', { name: 'Enter starting numbers' }).click()
   await finishWalkthrough(page, (exercise) => expectFitsScreen(page, 'walkthrough step', exercise))
   await expectFitsScreen(page, 'Today, ready to start', page.getByRole('button', { name: 'Start Press' }))
   await page.getByRole('button', { name: 'Start Press' }).click()
@@ -46,6 +60,22 @@ test('the Main Lift + Volume template: its walkthrough and Today, with the same 
     page,
     'live session with a main lift and its volume',
     page.getByRole('button', { name: 'Finish session' }),
+  )
+
+  // Both cards share a heading, so a set is logged on each by position.
+  const entries = exerciseCard(page, 'Overhead Press')
+  for (const card of [entries.nth(0), entries.nth(1)]) {
+    await card.getByRole('button', { name: 'Log set' }).click()
+    await expect(card.locator('.set-list li')).toHaveCount(1)
+  }
+  await page.getByRole('button', { name: 'Finish session' }).click()
+  await expectConfirm(page, /^Only 2 of \d+ sets logged\. Finish anyway\?/)
+  await tab(page, 'History').click()
+  await expect(page.getByText('Press · Accessory')).toBeVisible()
+  await expectFitsScreen(
+    page,
+    "History, with the lift's two entries tagged",
+    page.getByText('Press · Waves'),
   )
 })
 
