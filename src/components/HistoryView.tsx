@@ -1,13 +1,20 @@
 import { useState } from 'react'
 import { countedSets, type LoggedSet } from '../engine'
-import { liftTimeline } from '../history/timeline'
+import { liftTimeline, loggedPartners, type TimelineEntry } from '../history/timeline'
 import type { Program, ProgramExercise } from '../program/types'
 import type { Session } from '../session/types'
 import { historyGroups } from '../history/picker'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Field } from '../ui/Field'
-import { formatCountedSets, formatDate, formatE1rm, formatExtras, formatSetsWithExtras } from '../ui/format'
+import {
+  formatCountedSets,
+  formatDate,
+  formatE1rm,
+  formatEntryTag,
+  formatExtras,
+  formatSetsWithExtras,
+} from '../ui/format'
 import { E1rmChart } from './E1rmChart'
 import { SessionView } from './SessionView'
 
@@ -53,6 +60,15 @@ export function HistoryView({ program, sessions }: Props) {
     .map((t) => ({ date: t.date, value: t.e1rm!, highReps: t.highReps }))
     .reverse()
 
+  // A row's day, and which entry it was if the lift was ever logged twice in a session (SPEC §5.3).
+  const partners = loggedPartners(program, timeline)
+  const dayAndEntry = ({ exerciseId, dayName }: TimelineEntry) => {
+    const logged = partners.get(exerciseId)
+    const tag = logged && formatEntryTag(logged.exercise, logged.others)
+    const text = [dayName, tag].filter(Boolean).join(' · ')
+    return text && <span className="muted">{text}</span>
+  }
+
   return (
     <>
       <h2 className="page-title">History</h2>
@@ -84,7 +100,7 @@ export function HistoryView({ program, sessions }: Props) {
               <Card as="li" key={`${entry.sessionId}-${entry.exerciseId}`} className="history-row">
                 <div className="history-head">
                   <strong>{formatDate(entry.date)}</strong>
-                  {entry.dayName && <span className="muted">{entry.dayName}</span>}
+                  {dayAndEntry(entry)}
                   {entry.isDeload && <span className="tag">Deload</span>}
                   {entry.e1rm !== undefined && <span className="muted">e1RM {formatE1rm(entry.e1rm)}</span>}
                   <Button
