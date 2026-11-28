@@ -65,7 +65,8 @@ export function TodayView({
     // A day with the lift twice says which entry is meant (SPEC §5.1).
     const label = (exercise: ProgramExercise) => {
       const others = sameDayEntries(program, exercise.id).filter((e) => e.id !== exercise.id)
-      return others.length > 0 ? `${exercise.name} (${formatEntryTag(exercise, others)})` : exercise.name
+      const tag = formatEntryTag(exercise, others)
+      return tag ? `${exercise.name} (${tag})` : exercise.name
     }
     const which = unseeded.length <= 3 ? unseeded.map(label).join(', ') : `${unseeded.length} exercises`
     return (

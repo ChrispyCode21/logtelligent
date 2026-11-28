@@ -1,6 +1,7 @@
 import { adaptive, schemeFor, sessionE1rm, type ExerciseConfig, type LoggedSet } from '../engine'
 import { liftExercises } from '../program/lifts'
-import type { Program } from '../program/types'
+import { findExercise } from '../program/program'
+import type { Program, ProgramExercise } from '../program/types'
 import type { Session, Substitute } from '../session/types'
 import { progressionHistory } from './lifts'
 import type { LoggedExerciseSession } from './sessions'
@@ -88,4 +89,22 @@ export function loggedTogether(entries: TimelineEntry[]): Map<string, string[]> 
     }
   }
   return new Map([...partners].map(([id, others]) => [id, [...others]]))
+}
+
+/**
+ * `loggedTogether` as program exercises, archived ones included: each logged exercise with its
+ * partners. Ids no longer in the program are dropped.
+ */
+export function loggedPartners(
+  program: Program,
+  entries: TimelineEntry[],
+): Map<string, { exercise: ProgramExercise; others: ProgramExercise[] }> {
+  return new Map(
+    [...loggedTogether(entries)].flatMap(([id, otherIds]) => {
+      const exercise = findExercise(program, id)
+      if (!exercise) return []
+      const others = otherIds.flatMap((other) => findExercise(program, other) ?? [])
+      return [[id, { exercise, others }] as const]
+    }),
+  )
 }

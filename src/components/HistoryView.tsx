@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { countedSets, type LoggedSet } from '../engine'
-import { liftTimeline, loggedTogether, type TimelineEntry } from '../history/timeline'
-import { findExercise } from '../program/program'
+import { liftTimeline, loggedPartners, type TimelineEntry } from '../history/timeline'
 import type { Program, ProgramExercise } from '../program/types'
 import type { Session } from '../session/types'
 import { historyGroups } from '../history/picker'
@@ -62,11 +61,10 @@ export function HistoryView({ program, sessions }: Props) {
     .reverse()
 
   // A row's day, and which entry it was if the lift was ever logged twice in a session (SPEC §5.3).
-  const partners = loggedTogether(timeline)
+  const partners = loggedPartners(program, timeline)
   const dayAndEntry = ({ exerciseId, dayName }: TimelineEntry) => {
-    const logged = findExercise(program, exerciseId)
-    const others = (partners.get(exerciseId) ?? []).flatMap((id) => findExercise(program, id) ?? [])
-    const tag = logged && others.length > 0 ? formatEntryTag(logged, others) : undefined
+    const logged = partners.get(exerciseId)
+    const tag = logged && formatEntryTag(logged.exercise, logged.others)
     const text = [dayName, tag].filter(Boolean).join(' · ')
     return text && <span className="muted">{text}</span>
   }

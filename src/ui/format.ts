@@ -67,8 +67,10 @@ export function formatPrescription(e: Prescription, scale?: EffortScale) {
 /**
  * What tells an exercise from the others of its lift (SPEC §5.1, §5.3): its scheme if not Adaptive,
  * else its tier (`Waves`, `Accessory`); if one of `others` would read the same, its summary line.
+ * Undefined with no `others`: there is nothing to tell it from.
  */
 export function formatEntryTag(exercise: Prescription, others: Prescription[]) {
+  if (others.length === 0) return undefined
   const short = (e: Prescription) =>
     e.progression ? SCHEME_LABELS[e.progression.scheme] : TIER_LABELS[e.tier]
   const tag = short(exercise)

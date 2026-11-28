@@ -286,4 +286,16 @@ describe('formatEntryTag (SPEC §5.1)', () => {
     expect(formatEntryTag(heavy, [lighter])).toBe('Primary · 3 × 3–5 · Barbell')
     expect(formatEntryTag(lighter, [heavy])).toBe('Primary · 3 × 6–8 · Barbell')
   })
+
+  it('gives no tag with no other entry', () => {
+    expect(formatEntryTag(waves, [])).toBeUndefined()
+  })
+
+  it('tells a Linear entry from an Adaptive one, and two Linear entries by their summary lines', () => {
+    const linear = { ...heavy, progression: { scheme: 'linear' as const, increment: 5 } }
+    const lighter = { ...linear, repRange: { min: 8, max: 8 } }
+    expect(formatEntryTag(linear, [heavy])).toBe('Linear')
+    expect(formatEntryTag(linear, [lighter])).toBe('Primary · Linear +5 lb · 3 × 3–5 · Barbell')
+    expect(formatEntryTag(lighter, [linear])).toBe('Primary · Linear +5 lb · 3 × 8 · Barbell')
+  })
 })

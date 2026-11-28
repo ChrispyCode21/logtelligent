@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciseConfig, LoggedSet } from '../engine'
-import { exerciseTimeline, loggedTogether, type TimelineEntry } from './timeline'
+import { EMPTY_PROGRAM } from '../program/program'
+import type { Program } from '../program/types'
+import { exerciseTimeline, loggedPartners, loggedTogether, type TimelineEntry } from './timeline'
 
 const bench: ExerciseConfig = {
   id: 'bench',
@@ -60,16 +62,16 @@ describe('exerciseTimeline with a replaced session (SPEC §5.2)', () => {
   })
 })
 
-describe('loggedTogether (SPEC §5.3)', () => {
-  const entry = (sessionId: number, exerciseId: string): TimelineEntry => ({
-    sessionId,
-    exerciseId,
-    date: day(sessionId),
-    sets: sets(100, [5]),
-    isDeload: false,
-    unilateral: false,
-  })
+const entry = (sessionId: number, exerciseId: string): TimelineEntry => ({
+  sessionId,
+  exerciseId,
+  date: day(sessionId),
+  sets: sets(100, [5]),
+  isDeload: false,
+  unilateral: false,
+})
 
+describe('loggedTogether (SPEC §5.3)', () => {
   it('pairs exercises that shared a session, whatever their other sessions', () => {
     const partners = loggedTogether([
       entry(4, 'main'),
@@ -90,5 +92,41 @@ describe('loggedTogether (SPEC §5.3)', () => {
 
   it('pairs nothing for a lift logged on different days', () => {
     expect(loggedTogether([entry(2, 'upper-a'), entry(1, 'upper-b')])).toEqual(new Map())
+  })
+})
+
+describe('loggedPartners (SPEC §5.3)', () => {
+  const main = { ...bench, id: 'main' }
+  const volume = { ...bench, id: 'volume', tier: 'accessory' as const }
+  const old = { ...bench, id: 'old', archived: true }
+  const program: Program = {
+    ...EMPTY_PROGRAM,
+    days: [{ id: 'a', name: 'A', exercises: [main, volume, old] }],
+  }
+
+  it('gives each logged exercise and its partners, an archived one included', () => {
+    expect(loggedPartners(program, [entry(1, 'main'), entry(1, 'old')])).toEqual(
+      new Map([
+        ['main', { exercise: main, others: [old] }],
+        ['old', { exercise: old, others: [main] }],
+      ]),
+    )
+  })
+
+  it('drops ids that are not in the program', () => {
+    expect(loggedPartners(program, [entry(1, 'main'), entry(1, 'gone')])).toEqual(
+      new Map([['main', { exercise: main, others: [] }]]),
+    )
+  })
+
+  it('pairs a replaced entry like any other', () => {
+    const substitute = { name: 'Machine press', sets: sets(150, [10]) }
+    const partners = loggedPartners(program, [entry(1, 'main'), { ...entry(1, 'volume'), substitute }])
+    expect(partners).toEqual(
+      new Map([
+        ['main', { exercise: main, others: [volume] }],
+        ['volume', { exercise: volume, others: [main] }],
+      ]),
+    )
   })
 })
